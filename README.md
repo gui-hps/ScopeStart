@@ -1,1 +1,3 @@
 # ScopeStart
+
+IDE assistiva
