@@ -1,0 +1,62 @@
+<!-- Define a estrutura principal do projeto no Maven -->
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+
+    <!-- Informa a versão do modelo POM utilizado -->
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- Define o projeto pai, responsável por fornecer configurações padrão do Spring Boot -->
+    <parent>
+
+        <!-- Identifica o grupo responsável -->
+        <groupId>org.springframework.boot</groupId>
+
+        <!-- Identifica o projeto pai -->
+        <artifactId>spring-boot-starter-parent</artifactId>
+
+        <!-- Define a versão do Spring Boot-->
+        <version>3.5.7</version>
+</parent>
+
+<!-- Define o grupo pertencente ao projeto -->
+<groupId>br.uern</groupId>
+
+<!-- Define o nome de identificação do projeto -->
+<artifactId>scopestart</artifactId>
+<version>1.0</version>
+
+<!-- Configura as propriedades gerais do projeto -->
+<properties>
+    <java.version>21</java.version>
+</properties>
+
+<!-- Declara as bibliotecas necessárias para o funcionamento do projeto -->
+<dependencies>
+
+    <!-- Adiciona os recursos web do Spring Boot -->
+    <!-- Permite desenvolver aplicações web e APIs REST -->
+    <dependency>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-web</artifactId>
+    </dependency>
+
+    <!-- Adiciona o driver de conexão com o banco de dados MySQL -->
+    <dependency>
+        <groupId>com.mysql</groupId>
+        <artifactId>mysql-connector-j</artifactId>
+
+        <scope>runtime</scope>
+    </dependency>
+</dependencies>
+
+<build>
+    <plugins>
+
+        <!-- Adiciona o plugin para executar o Spring Boot -->
+        <plugin>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-maven-plugin</artifactId>
+        </plugin>
+
+    </plugins>
+</build>
+</project>
