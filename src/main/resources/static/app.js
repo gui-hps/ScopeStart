@@ -1,5 +1,5 @@
-import * as C from './core.js';
-import * as store from './storage.js';
+import * as C from './core.js?v=20261129.2';
+import * as store from './storage.js?v=20261129.2';
 
 // Função auxiliar para selecionar elementos do DOM.
 const $ = (q, r = document) => r.querySelector(q);
