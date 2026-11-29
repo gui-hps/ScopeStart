@@ -202,19 +202,21 @@ const config = () => p?.visual ?? globalVisual;
 
 // FORMATAÇÃO DE DATAS
 // Converte uma data para o formato brasileiro.
-const formatDate = s =>
-    s
-        ? String(s)
-            .replace('T', ' ')
-            .slice(0, 16)
-            .split(' ')
-            .map((x, i) =>
-                i === 0
-                    ? x.split('-').reverse().join('/')
-                    : x
-            )
-            .join(' ')
-        : 'Local';
+// Converte datas com fuso explícito para o horário local.
+const formatDate = s => {
+    if (!s) return 'Local';
+    const text = String(s);
+    if (/(?:Z|[+-]\d{2}:?\d{2})$/i.test(text)) {
+        const date = new Date(text);
+        if (!Number.isNaN(date.getTime())) {
+            return new Intl.DateTimeFormat('pt-BR', {
+                dateStyle: 'short', timeStyle: 'short'
+            }).format(date).replace(',', '');
+        }
+    }
+    const match = text.match(/^(\d{4})-(\d{2})-(\d{2})[T ](\d{2}):(\d{2})/);
+    return match ? `${match[3]}/${match[2]}/${match[1]} ${match[4]}:${match[5]}` : text;
+};
 
 // Retorna o HTML da marca ScopeStart.
 const brand = () => `
@@ -260,11 +262,14 @@ function applyVisual() {
         )
     );
 
-    // Define o desfoque das bordas.
+    // Define o desfoque e a atenuação das linhas fora do foco.
     root.style.setProperty(
         '--edge-blur',
-        `${Math.max(0, Math.min(2, Number(v.blur) || 0))}px`
+        `${Math.max(0, Math.min(8, Number(v.blur) || 0))}px`
     );
+
+    const blur = Math.max(0, Math.min(8, Number(v.blur) || 0));
+    root.style.setProperty('--blur-opacity', String(1 - .65 * blur / 8));
 
     // Obtém a intensidade do foco.
     const f = Math.max(
@@ -392,6 +397,7 @@ async function api(path, options = {}) {
         );
 
         e.status = r.status;
+        e.code = detail?.codigo;
 
         throw e;
     }
@@ -950,6 +956,8 @@ $('#new-form').addEventListener('submit', async e => {
         await leaveProject();
 
         p = s;
+        // Descarta a seleção do projeto anterior.
+        range = { start: null, end: null };
         legacy = false;
         view = 'editor';
         mode = 'edit';
@@ -992,7 +1000,7 @@ $('#new-form').addEventListener('submit', async e => {
 function windowBar(label, right = '') {
     return `
         <div class="bar">
-            <span class="dots blurred-edge" aria-hidden="true">
+            <span class="dots" aria-hidden="true">
                 <i></i>
                 <i></i>
                 <i></i>
@@ -1448,7 +1456,15 @@ function syntax(line) {
         return esc(line);
     }
 
-    const pat = /(\/\/.*$|#.*$|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\b(?:const|let|var|function|class|public|private|static|void|int|double|float|boolean|return|if|else|for|while|import|package|def|print|new|try|catch|throw|async|await|SELECT|FROM|WHERE|TRUE|FALSE|true|false|null|None|include|struct)\b|\b\d+(?:\.\d+)?\b)/g;
+    // Seleciona os delimitadores de comentário conforme a linguagem.
+    const lang = p?.linguagem;
+    const comment = lang === 'php' ? '#.*$|//.*$'
+        : ['py', 'rb', 'sh'].includes(lang) ? '#.*$'
+        : lang === 'sql' ? '--.*$'
+        : ['c', 'cpp', 'java', 'js', 'ts', 'cs', 'go', 'rs', 'kt'].includes(lang)
+            ? '//.*$' : '(?!)';
+    const token = /("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\b(?:const|let|var|function|class|public|private|static|void|int|double|float|boolean|return|if|else|for|while|import|package|def|print|new|try|catch|throw|async|await|SELECT|FROM|WHERE|TRUE|FALSE|true|false|null|None|include|struct)\b|\b\d+(?:\.\d+)?\b)/.source;
+    const pat = new RegExp('(' + comment + '|' + token + ')', 'g');
 
     let out = '';
     let i = 0;
@@ -1460,7 +1476,7 @@ function syntax(line) {
         const v = m[0];
 
         const cl =
-            v.startsWith('//') || v.startsWith('#')
+            v.startsWith('//') || v.startsWith('#') || v.startsWith('--')
                 ? 'comment'
                 : v.startsWith('"') || v.startsWith("'")
                     ? 'str'
@@ -1474,6 +1490,57 @@ function syntax(line) {
     }
 
     return out + esc(line.slice(i));
+}
+
+// Espelha o texto em uma camada colorida sem alterar o conteúdo do editor.
+function bindSyntaxEditors() {
+    if (p?.linguagem === 'txt') return;
+
+    for (const editor of document.querySelectorAll('#source,#focus-source,#hyper-source')) {
+        const wrapper = document.createElement('div');
+        wrapper.className = 'syntax-editor';
+        editor.before(wrapper);
+        wrapper.append(editor);
+
+        // A camada visual não recebe eventos; o textarea continua editável.
+        const mirror = document.createElement('pre');
+        mirror.className = 'syntax-mirror';
+        mirror.setAttribute('aria-hidden', 'true');
+        wrapper.prepend(mirror);
+
+        const syncScroll = () => {
+            mirror.scrollTop = editor.scrollTop;
+            mirror.scrollLeft = editor.scrollLeft;
+        };
+
+        const update = () => {
+            const css = getComputedStyle(editor);
+            for (const key of ['font', 'lineHeight', 'letterSpacing', 'padding', 'tabSize']) {
+                mirror.style[key] = css[key];
+            }
+            mirror.style.width = editor.clientWidth + 'px';
+            mirror.style.height = editor.clientHeight + 'px';
+            mirror.innerHTML = C.lines(editor.value).map(syntax).join('\n') + '\n';
+            syncScroll();
+        };
+
+        editor.addEventListener('input', update);
+        editor.addEventListener('scroll', syncScroll);
+        editor.classList.add('syntax-input');
+        update();
+
+        // Mantém o destaque alinhado após mudanças de tamanho.
+        if (typeof ResizeObserver !== 'undefined') {
+            const observer = new ResizeObserver(() => {
+                if (!editor.isConnected) {
+                    observer.disconnect();
+                    return;
+                }
+                update();
+            });
+            observer.observe(editor);
+        }
+    }
 }
 
 // Monta o checklist com as tarefas e seus respectivos trechos.
@@ -1753,43 +1820,51 @@ function codeView() {
         `;
     }
 
-    // Exibe o código com destaque visual do trecho selecionado.
+    // Mostra um editor apenas para o trecho ativo.
+    if (!editableFocus(t)) {
+        return `<div class="readcode" id="readcode" tabindex="0"
+            aria-label="Código-fonte com foco visual">${focusContext(ls, 0, ls.length, t)}</div>`;
+    }
+
+    const block = ls.slice(t.linhaInicial - 1, t.linhaFinal).join('\n');
+    const count = t.linhaFinal - t.linhaInicial + 1;
+
     return `
-        <div
-            class="readcode"
-            id="readcode"
-            tabindex="0"
-            aria-label="Código-fonte com foco visual" >
+        <div class="readcode" id="readcode" aria-label="Código-fonte com edição restrita ao trecho ativo">
+            <div id="focus-before">${focusContext(ls, 0, t.linhaInicial - 1, t)}</div>
+            <div class="line active focus-edit-block" data-first-active>
+                <pre class="ln focus-line-numbers" id="focus-gutter" aria-hidden="true">${focusLineNumbers(t)}</pre>
+                <textarea id="focus-source" class="focus-source" spellcheck="false"
+                    autocomplete="off" autocorrect="off" autocapitalize="off" wrap="off"
+                    rows="${count}" style="height:${count * 1.65}em"
+                    aria-label="Editar somente o trecho ativo">${esc(block)}</textarea>
+            </div>
+            <div id="focus-after">${focusContext(ls, t.linhaFinal, ls.length, t)}</div>
+        </div>`;
+}
 
-            ${
-                ls.map((s, i) => {
+// Monta as linhas de contexto sem permitir alterações nelas.
+function focusContext(ls, start, end, t) {
+    return ls.slice(start, end).map((line, offset) => {
+        const n = start + offset + 1;
+        const id = p.trechos.find(x => n >= x.linhaInicial && n <= x.linhaFinal)?.idTrecho;
+        const active = t && id === t.idTrecho;
+        return `<div class="line ${active ? 'active' : t ? 'dimmed' : ''}"
+            ${id && !legacy ? `data-trecho="${id}" data-action="activate" ${dataId(id)}` : ''}
+            ${active && n === t.linhaInicial ? 'data-first-active' : ''}>
+            <span class="ln">${n}</span><span class="code-text">${syntax(line) || ' '}</span>
+        </div>`;
+    }).join('');
+}
 
-                    const id = p.trechos.find(
-                        x => i + 1 >= x.linhaInicial && i + 1 <= x.linhaFinal
-                    )?.idTrecho;
+function editableFocus(t) {
+    return !legacy && t &&
+        (p.preferencia.modoSemChecklist || C.current(p)?.idTrecho === t.idTrecho);
+}
 
-                    const active = t && id === t.idTrecho;
-
-                    return `
-                        <div
-                            class="line ${active ? 'active' : t ? 'dimmed' : ''}"
-                            ${id && !legacy ? `data-trecho="${id}" data-action="activate" ${dataId(id)}` : ''}
-                            ${active && i + 1 === t.linhaInicial ? 'data-first-active' : ''}
-                        >
-
-                            <span class="ln">
-                                ${i + 1}
-                            </span>
-
-                            <span class="code-text">
-                                ${syntax(s) || ' '}
-                            </span>
-                        </div>
-                    `;
-                }).join('')
-            }
-        </div>
-    `;
+function focusLineNumbers(t) {
+    return Array.from({ length: t.linhaFinal - t.linhaInicial + 1 },
+        (_, i) => t.linhaInicial + i).join('\n');
 }
 
 function legacyBanner() {
@@ -1899,7 +1974,7 @@ function editor() {
                         legacy
                             ? 'Exemplo acadêmico somente para leitura'
                             : mode === 'focus'
-                                ? 'Modo Focar · selecione a etapa para destacar o trecho'
+                                ? 'Modo Focar · edite apenas o trecho ativo'
                                 : 'Modo Editar · Tab insere espaços; Shift+Tab sai do editor'
                     }
                     ·
@@ -2063,10 +2138,7 @@ function trechos() {
                                     data-line="${i + 1}"
                                     class="${p.trechos.some(t => i + 1 >= t.linhaInicial && i + 1 <= t.linhaFinal) ? 'occupied' : ''}"
                                     ${legacy ? 'disabled' : ''}
-                                >
-                                    ${String(i + 1).padStart(3, ' ')}
-                                    ${esc(s) || ' '}
-                                </button>
+                                >${String(i + 1).padStart(3, ' ')}  ${esc(s) || ' '}</button>
                             `).join('')
                         }
 
@@ -2348,6 +2420,99 @@ function render() {
     }
 
     bindView();
+    bindSyntaxEditors();
+}
+
+// Histórico de edição por projeto; alterações rejeitadas não entram na pilha.
+const codeHistories = new WeakMap();
+
+function codeHistory(project) {
+    let h = codeHistories.get(project);
+    if (!h) {
+        h = { undo: [], redo: [] };
+        codeHistories.set(project, h);
+    }
+    return h;
+}
+
+// Guarda o código e os intervalos para restaurá-los juntos.
+function codeSnapshot(project) {
+    return {
+        code: project.codigoFonte,
+        ranges: project.trechos.map(t => ({
+            id: t.idTrecho, start: t.linhaInicial, end: t.linhaFinal
+        }))
+    };
+}
+
+function codeRestore(project, snapshot) {
+    const ranges = new Map(snapshot.ranges.map(t => [t.id, t]));
+    if (ranges.size !== project.trechos.length ||
+        project.trechos.some(t => !ranges.has(t.idTrecho))) return false;
+
+    const candidate = {
+        ...project,
+        codigoFonte: snapshot.code,
+        trechos: project.trechos.map(t => ({
+            ...t,
+            linhaInicial: ranges.get(t.idTrecho).start,
+            linhaFinal: ranges.get(t.idTrecho).end
+        }))
+    };
+
+    if (C.validate(candidate)) return false;
+    project.codigoFonte = candidate.codigoFonte;
+    project.trechos = candidate.trechos;
+    return true;
+}
+
+// Registra somente as alterações aceitas; limita o tamanho do histórico.
+function recordCodeEdit(project, previous) {
+    const h = codeHistory(project);
+    if (previous.code === project.codigoFonte) return;
+    h.undo.push(previous);
+    if (h.undo.length > 150) h.undo.shift();
+    h.redo = [];
+}
+
+function undoCode(redo = false) {
+    if (!p || legacy) return;
+    const h = codeHistory(p);
+    const from = redo ? h.redo : h.undo;
+    const to = redo ? h.undo : h.redo;
+    if (!from.length) return;
+
+    const previous = from.pop();
+    const current = codeSnapshot(p);
+    if (!codeRestore(p, previous)) {
+        h.undo = [];
+        h.redo = [];
+        msg('O histórico foi reiniciado após uma mudança nos trechos.', true);
+        return;
+    }
+
+    to.push(current);
+    changed();
+    $('#source')?.focus();
+}
+
+function bindCodeHistory(source) {
+    // Intercepta o histórico nativo para restaurar também a posição dos trechos.
+    source.addEventListener('keydown', e => {
+        if ((e.ctrlKey || e.metaKey) && !e.altKey) {
+            const k = e.key.toLowerCase();
+            if (k === 'z' || k === 'y') {
+                e.preventDefault();
+                undoCode(k === 'y' || e.shiftKey);
+            }
+        }
+    });
+    source.addEventListener('beforeinput', e => {
+        if (e.inputType === 'historyUndo' || e.inputType === 'historyRedo') {
+            e.preventDefault();
+            undoCode(e.inputType === 'historyRedo');
+        }
+    });
 }
 
 function bindView() {
@@ -2357,13 +2522,16 @@ function bindView() {
     if (source) {
 
         source.value = p.codigoFonte;
+        bindCodeHistory(source);
 
         // Atualiza o projeto sempre que o código é alterado.
         source.addEventListener('input', () => {
 
             try {
 
+                const previous = codeSnapshot(p);
                 C.editCode(p, source.value);
+                recordCodeEdit(p, previous);
 
                 // Atualiza a numeração das linhas.
                 $('#gutter').textContent = C.lines(p.codigoFonte)
@@ -2427,6 +2595,55 @@ function bindView() {
 
                 // Dispara a atualização do conteúdo.
                 source.dispatchEvent(new Event('input'));
+            }
+        });
+    }
+
+    // Atualiza somente o trecho ativo e recalcula as linhas posteriores.
+    const fs = $('#focus-source');
+    if (fs) {
+        const initial = C.focused(p);
+        fs.value = C.lines(p.codigoFonte)
+            .slice(initial.linhaInicial - 1, initial.linhaFinal).join('\n');
+
+        fs.addEventListener('input', () => {
+            const t = C.focused(p);
+            if (!editableFocus(t) || t.idTrecho !== initial.idTrecho) return;
+            try {
+                const previous = codeSnapshot(p);
+                C.replaceFocusedCode(p, t.idTrecho, fs.value);
+                recordCodeEdit(p, previous);
+
+                // Atualiza altura, numeração e intervalos sem recriar o editor.
+                const updated = C.focused(p);
+                const ls = C.lines(p.codigoFonte);
+                fs.rows = C.lines(fs.value).length;
+                fs.style.height = (fs.rows * 1.65) + 'em';
+                $('#focus-gutter').textContent = focusLineNumbers(updated);
+                $('#focus-after').innerHTML = focusContext(ls, updated.linhaFinal, ls.length, updated);
+
+                for (const e of document.querySelectorAll('[data-range-label-trecho]')) {
+                    const r = p.trechos.find(x => x.idTrecho === Number(e.dataset.rangeLabelTrecho));
+                    if (r) e.textContent = `Linhas ${r.linhaInicial}-${r.linhaFinal}` +
+                        (e.closest('.checkitem.active') ? ' · Em foco' : '');
+                }
+
+                const sb = $('.statusbar>span');
+                if (sb) sb.textContent = 'Modo Focar · edite apenas o trecho ativo · ' + ls.length + ' linhas';
+                changed(false);
+            } catch (e) {
+                const at = fs.selectionStart;
+                fs.value = C.lines(p.codigoFonte).slice(t.linhaInicial - 1, t.linhaFinal).join('\n');
+                fs.setSelectionRange(Math.min(at, fs.value.length), Math.min(at, fs.value.length));
+                msg(e.message, true);
+            }
+        });
+
+        fs.addEventListener('keydown', e => {
+            if (e.key === 'Tab' && !e.shiftKey) {
+                e.preventDefault();
+                fs.setRangeText('    ', fs.selectionStart, fs.selectionEnd, 'end');
+                fs.dispatchEvent(new Event('input'));
             }
         });
     }
@@ -2879,7 +3096,7 @@ async function flush() {
 
     } catch (e) {
 
-        if (e.status === 409 && !temp) {
+        if (e.status === 409 && !temp && e.code !== 'NOME_DUPLICADO') {
 
             conflict = true;
 
@@ -3763,13 +3980,46 @@ function projectInfo() {
 
                 const db = p.nome !== name;
 
-                // Aplica as novas informações ao projeto atual.
+                // Confirma a renomeação no servidor antes de alterar o estado local.
+                if (db) {
+                    if (projects.some(x =>
+                        String(x.idProjeto) !== String(p.idProjeto) &&
+                        Number(x.idUsuario) === Number(p.idUsuario) &&
+                        String(x.nome).trim().toLowerCase() === name.toLowerCase()
+                    )) throw Error('Já existe um projeto com esse nome.');
+
+                    clearTimeout(saveTimer);
+                    await waitBusy();
+                    if (conflict) throw Error('Resolva o conflito de versões antes de renomear.');
+                    if (String(p.idProjeto).startsWith('local-')) {
+                        Object.assign(p, dados);
+                        closeDialog();
+                        changed(true, true);
+                        msg('Nome atualizado localmente; sincronização pendente.');
+                        return;
+                    }
+                    try {
+                        const candidato = { ...p, ...dados };
+                        const atualizado = await api(`${workspace}/${p.idProjeto}`, {
+                            method: 'PUT',
+                            body: JSON.stringify(C.payload(candidato))
+                        });
+                        p.revisao = atualizado.revisao;
+                        p.dataUltMod = atualizado.dataUltMod;
+                        savePending = false;
+                        gen++;
+                    } catch (err) {
+                        if (savePending && !conflict) {
+                            saveTimer = setTimeout(() => void flush(), 450);
+                        }
+                        throw err;
+                    }
+                }
+
                 Object.assign(p, dados);
-
-                // Fecha a janela de edição.
+                await persist();
                 closeDialog();
-
-                changed(true, db);
+                render();
 
             }
 
@@ -3847,15 +4097,15 @@ function settings() {
 
             <div class="setting">
                 <h3>Intensidade do blur</h3>
-                <p>Suaviza apenas elementos decorativos, não o texto.</p>
+                <p>Desfoca somente as linhas de código fora do trecho ativo.</p>
 
                 <input
                     type="range"
                     aria-label="Intensidade do desfoque"
                     data-visual="blur"
                     min="0"
-                    max="2"
-                    step=".25"
+                    max="8"
+                    step=".5"
                     value="${Number(v.blur) || 0}"
                 >
 
@@ -3922,7 +4172,6 @@ function settings() {
             </div>
 
             <div
-                class="blurred-edge"
                 aria-hidden="true"
                 style="height:4px;background:var(--blue);opacity:.55;border-radius:4px"
             ></div>

@@ -101,6 +101,13 @@ public class WorkspaceRepository {
         }
     }
 
+    // Diferencia nomes duplicados de conflitos de versão.
+    public static class NomeDuplicado extends Conflito {
+        public NomeDuplicado(String msg) {
+            super(msg);
+        }
+    }
+
     // Indica que o projeto solicitado não foi encontrado.
     public static class Ausente extends RuntimeException {
 
@@ -525,7 +532,7 @@ public class WorkspaceRepository {
             ).isEmpty()
         ) {
 
-            throw new Conflito(
+            throw new NomeDuplicado(
                 "Já existe um projeto com esse nome para este perfil."
             );
         }

@@ -141,6 +141,13 @@ public class WorkspaceController {
     // TRATAMENTO DE CONFLITOS
     // Trata conflitos relacionados às alterações dos projetos.
 
+    // Retorna um código específico para o frontend identificar nomes duplicados.
+    @ExceptionHandler(WorkspaceRepository.NomeDuplicado.class)
+    public ResponseEntity<?> nomeDuplicado(WorkspaceRepository.NomeDuplicado e) {
+        return ResponseEntity.status(409)
+            .body(Map.of("erro", e.getMessage(), "codigo", "NOME_DUPLICADO"));
+    }
+
     @ExceptionHandler(WorkspaceRepository.Conflito.class)
     public ResponseEntity<?> conflito( WorkspaceRepository.Conflito e) {
 
