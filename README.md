@@ -112,3 +112,11 @@ ScopeStart/
 ## Vídeo de demonstração
 
 **YouTube:** [Link do video]
+
+## Equipe
+| Integrantes/Discentes |
+|---|
+| Guilherme de Holanda Pereira Soares |
+| Rafael Rocha de Lima |
+| Rafael Santos Manna |
+| Viviane Guadalupe Barreto da Silveira Oliveira |
