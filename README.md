@@ -18,3 +18,16 @@ Trabalho interdisciplinar de Análise e Projeto de Sistemas, Banco de Dados e Pr
 | **Google e Drive** | Login e sincronização opcionais (exigem configuração) |
 | **Exportar e importar** | Projetos em arquivo; salvamento automático no navegador e no MySQL |
 | **Consultas ao banco** | Consultas 4, 16 e 20 da disciplina de Banco de Dados |
+
+
+
+
+
+
+## 👥 Equipe
+| Integrantes/Discentes |
+|---|
+| Guilherme de Holanda Pereira Soares |
+| Rafael Rocha de Lima |
+| Rafael Santos Manna |
+| Viviane Guadalupe Barreto da Silveira Oliveira |
