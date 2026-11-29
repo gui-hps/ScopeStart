@@ -959,7 +959,8 @@ small,
     padding: .8rem 0;
 
     font: .9rem/1.65 var(--mono);
-    /* Preserva espaços apenas no código, não na indentação do HTML. */\n    white-space: normal;
+    /* Preserva espaços apenas no código, não na indentação do HTML. */
+    white-space: normal;
     tab-size: 4;
 }
 
