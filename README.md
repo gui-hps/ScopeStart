@@ -17,4 +17,4 @@ Trabalho interdisciplinar de Análise e Projeto de Sistemas, Banco de Dados e Pr
 | **Contas locais** | Login com e-mail e senha; cada usuário só vê os próprios projetos |
 | **Google e Drive** | Login e sincronização opcionais (exigem configuração) |
 | **Exportar e importar** | Projetos em arquivo; salvamento automático no navegador e no MySQL |
-| **Consultas ao banco** | Consultas 1, 4 e 20 da disciplina de Banco de Dados |
+| **Consultas ao banco** | Consultas 4, 16 e 20 da disciplina de Banco de Dados |
