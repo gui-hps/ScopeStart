@@ -1030,7 +1030,7 @@ small,
 
 /* Define a cor dos comentários no código */
 .line .comment {
-    color: var(--muted);
+    color: var(--syntax-comment);
 }
 
 .line.dimmed span:not(.ln) {
@@ -1534,9 +1534,7 @@ small,
 }
 
 /* Aplica um efeito de desfoque nas bordas */
-.blurred-edge {
-    filter: blur(var(--edge-blur, 0px));
-}
+
 
 .compact {
     font-size: .8rem;
@@ -1936,3 +1934,33 @@ dialog:has(.new-project-form) {
 .selectlines button.selected {
     border-left: 3px solid #929bff;
 }
+:root[data-contrast=baixo]{--border:#303541;--text:#b9c2d2;--muted:#8795ab;--blue:#8996d7;--code-active:#b9c2d2;--green:#79b9a8;--danger:#d6a2a2;--primary:#6172c2;--violet:#7965b1}
+
+:root[data-theme=light][data-contrast=baixo]{--bg:#cbd3df;--shell:#dce2eb;--panel:#d4dbe5;--panel2:#cdd6e3;--code:#dce2eb;--border:#aeb9ca;--text:#374256;--muted:#4c586d;--blue:#40558e;--focusbg:#c0cde3;--code-active:#374256;--code-dim:#4c586d;--primary:#5265a5;--violet:#695993}
+
+.readcode .line.dimmed .code-text, .setting .line.dimmed .code-text { filter: blur(var(--edge-blur, 0px)); opacity: var(--blur-opacity, 1); }
+
+.readcode .line.active .code-text, .setting .line.active .code-text { filter: none; }
+
+.readcode .focus-edit-block{min-width:100%;align-items:flex-start;}
+
+.focus-edit-block .focus-line-numbers{margin:0 1rem 0 0;padding:0;font:inherit;line-height:1.65;white-space:pre;text-align:right;}
+
+.focus-source{display:block;flex:1;min-width:0;width:100%;margin:0;padding:0!important;border:0!important;border-radius:0!important;resize:none;background:transparent!important;color:var(--code-active)!important;font:inherit;line-height:1.65;white-space:pre;tab-size:4;overflow:auto;box-sizing:border-box;outline-offset:-2px;}
+
+.syntax-editor{position:relative;min-width:0;min-height:0;width:100%;flex:1;background:var(--code)}
+.syntax-editor:has(.focus-source){background:transparent}
+.syntax-editor:has(.codeedit){height:100%}
+.syntax-editor .syntax-mirror{position:absolute;inset:0 auto auto 0;margin:0;box-sizing:border-box;border:0;overflow:hidden;white-space:pre;pointer-events:none;color:var(--code-active);background:transparent;user-select:none}
+.syntax-editor .syntax-input{position:relative;color:transparent!important;background:transparent!important;caret-color:var(--code-active)}
+
+.syntax-input::selection{background:#5266ed66;color:transparent}
+
+.syntax-mirror .kw{color:var(--blue)}
+.syntax-mirror .str{color:var(--green)}
+.syntax-mirror .num{color:var(--code-active)}
+.syntax-mirror .comment{color:var(--syntax-comment)}
+
+:root{--syntax-comment:#79bd9a}
+
+:root[data-theme=light]{--syntax-comment:#286d48}

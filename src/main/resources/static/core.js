@@ -170,7 +170,7 @@ export function normalize(s, meta = {}) {
     // Limita o desfoque entre 0 e 2.
     p.visual.blur = Math.max(
         0,
-        Math.min(2, Number(p.visual.blur) || 0)
+        Math.min(8, Number(p.visual.blur) || 0)
     );
 
     // Limita a escala da interface entre 85% e 120%.
@@ -1055,4 +1055,42 @@ export function importData(data) {
 
     // Retorna o projeto importado e validado.
     return s;
+}
+// Valida o bloco editado e ajusta os intervalos sem modificar o restante do código.
+export function replaceFocusedCode(s, id, newText) {
+    const t = focused(s);
+    const a = current(s);
+    if (!t || t.idTrecho !== id ||
+        (!s.preferencia.modoSemChecklist && a?.idTrecho !== id)) {
+        throw Error('Selecione um trecho em foco antes de editar.');
+    }
+
+    // Reconstrói o código preservando as partes antes e depois do trecho.
+    const text = String(newText).replace(/\r\n?/g, '\n');
+    const original = lines(s.codigoFonte);
+    const replacement = lines(text);
+    const end = t.linhaFinal;
+    const delta = replacement.length - (end - t.linhaInicial + 1);
+    const code = [
+        ...original.slice(0, t.linhaInicial - 1),
+        ...replacement,
+        ...original.slice(end)
+    ].join('\n');
+
+    // Desloca os intervalos posteriores pelo número de linhas inseridas/removidas.
+    const adjusted = s.trechos.map(o => {
+        if (o.idTrecho === id) return { ...o, linhaFinal: o.linhaFinal + delta };
+        if (o.linhaInicial > end) return {
+            ...o, linhaInicial: o.linhaInicial + delta, linhaFinal: o.linhaFinal + delta
+        };
+        return { ...o };
+    });
+
+    // Só altera o projeto quando o candidato completo respeita as regras.
+    const candidate = { ...s, codigoFonte: code, trechos: adjusted };
+    const error = validate(candidate);
+    if (error) throw Error(error);
+    s.codigoFonte = code;
+    s.trechos = adjusted;
+    return { linhas: replacement.length, delta };
 }
