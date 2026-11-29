@@ -2138,10 +2138,7 @@ function trechos() {
                                     data-line="${i + 1}"
                                     class="${p.trechos.some(t => i + 1 >= t.linhaInicial && i + 1 <= t.linhaFinal) ? 'occupied' : ''}"
                                     ${legacy ? 'disabled' : ''}
-                                >
-                                    ${String(i + 1).padStart(3, ' ')}
-                                    ${esc(s) || ' '}
-                                </button>
+                                >${String(i + 1).padStart(3, ' ')}  ${esc(s) || ' '}</button>
                             `).join('')
                         }
 
