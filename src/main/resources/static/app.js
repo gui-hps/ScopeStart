@@ -1,3 +1,4 @@
+// Importa os módulos com versão para evitar cache desatualizado.
 import * as C from './core.js?v=20261129.2';
 import * as store from './storage.js?v=20261129.2';
 
@@ -397,6 +398,7 @@ async function api(path, options = {}) {
         );
 
         e.status = r.status;
+        // Distingue conflitos de nomes dos conflitos de sincronização.
         e.code = detail?.codigo;
 
         throw e;
@@ -1463,7 +1465,12 @@ function syntax(line) {
         : lang === 'sql' ? '--.*$'
         : ['c', 'cpp', 'java', 'js', 'ts', 'cs', 'go', 'rs', 'kt'].includes(lang)
             ? '//.*$' : '(?!)';
-    const token = /("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\b(?:const|let|var|function|class|public|private|static|void|int|double|float|boolean|return|if|else|for|while|import|package|def|print|new|try|catch|throw|async|await|SELECT|FROM|WHERE|TRUE|FALSE|true|false|null|None|include|struct)\b|\b\d+(?:\.\d+)?\b)/.source;
+    // Reconhece literais, palavras reservadas e números.
+    const token = '(' + [
+        /"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'/.source,
+        /\b(?:const|let|var|function|class|public|private|static|void|int|double|float|boolean|return|if|else|for|while|import|package|def|print|new|try|catch|throw|async|await|SELECT|FROM|WHERE|TRUE|FALSE|true|false|null|None|include|struct)\b/.source,
+        /\b\d+(?:\.\d+)?\b/.source,
+    ].join('|') + ')';
     const pat = new RegExp('(' + comment + '|' + token + ')', 'g');
 
     let out = '';
@@ -1857,11 +1864,13 @@ function focusContext(ls, start, end, t) {
     }).join('');
 }
 
+// Autoriza apenas a tarefa ativa ou o trecho escolhido no modo sem checklist.
 function editableFocus(t) {
     return !legacy && t &&
         (p.preferencia.modoSemChecklist || C.current(p)?.idTrecho === t.idTrecho);
 }
 
+// Gera a numeração correspondente ao intervalo atual do trecho.
 function focusLineNumbers(t) {
     return Array.from({ length: t.linhaFinal - t.linhaInicial + 1 },
         (_, i) => t.linhaInicial + i).join('\n');
@@ -2426,6 +2435,7 @@ function render() {
 // Histórico de edição por projeto; alterações rejeitadas não entram na pilha.
 const codeHistories = new WeakMap();
 
+// Mantém o histórico separado para cada projeto aberto.
 function codeHistory(project) {
     let h = codeHistories.get(project);
     if (!h) {
@@ -2445,6 +2455,7 @@ function codeSnapshot(project) {
     };
 }
 
+// Valida a restauração antes de substituir o estado atual.
 function codeRestore(project, snapshot) {
     const ranges = new Map(snapshot.ranges.map(t => [t.id, t]));
     if (ranges.size !== project.trechos.length ||
@@ -2475,6 +2486,7 @@ function recordCodeEdit(project, previous) {
     h.redo = [];
 }
 
+// Alterna entre desfazer e refazer sem alterar a ordem das tarefas.
 function undoCode(redo = false) {
     if (!p || legacy) return;
     const h = codeHistory(p);

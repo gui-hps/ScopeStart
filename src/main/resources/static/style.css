@@ -1935,33 +1935,164 @@ dialog:has(.new-project-form) {
 .selectlines button.selected {
     border-left: 3px solid #929bff;
 }
-:root[data-contrast=baixo]{--border:#303541;--text:#b9c2d2;--muted:#8795ab;--blue:#8996d7;--code-active:#b9c2d2;--green:#79b9a8;--danger:#d6a2a2;--primary:#6172c2;--violet:#7965b1}
 
-:root[data-theme=light][data-contrast=baixo]{--bg:#cbd3df;--shell:#dce2eb;--panel:#d4dbe5;--panel2:#cdd6e3;--code:#dce2eb;--border:#aeb9ca;--text:#374256;--muted:#4c586d;--blue:#40558e;--focusbg:#c0cde3;--code-active:#374256;--code-dim:#4c586d;--primary:#5265a5;--violet:#695993}
+/* Suaviza o contraste no tema escuro sem alterar o fundo original. */
+:root[data-contrast=baixo] {
+    --border: #303541;
+    --text: #b9c2d2;
+    --muted: #8795ab;
+    --blue: #8996d7;
+    --code-active: #b9c2d2;
+    --green: #79b9a8;
+    --danger: #d6a2a2;
+    --primary: #6172c2;
+    --violet: #7965b1;
+}
 
-.readcode .line.dimmed .code-text, .setting .line.dimmed .code-text { filter: blur(var(--edge-blur, 0px)); opacity: var(--blur-opacity, 1); }
+/* Paleta de contraste baixo para o tema claro. */
+:root[data-theme=light][data-contrast=baixo] {
+    --bg: #cbd3df;
+    --shell: #dce2eb;
+    --panel: #d4dbe5;
+    --panel2: #cdd6e3;
+    --code: #dce2eb;
+    --border: #aeb9ca;
+    --text: #374256;
+    --muted: #4c586d;
+    --blue: #40558e;
+    --focusbg: #c0cde3;
+    --code-active: #374256;
+    --code-dim: #4c586d;
+    --primary: #5265a5;
+    --violet: #695993;
+}
 
-.readcode .line.active .code-text, .setting .line.active .code-text { filter: none; }
+/* Desfoca e atenua somente as linhas fora do trecho ativo. */
+.readcode .line.dimmed .code-text,
+.setting .line.dimmed .code-text {
+    filter: blur(var(--edge-blur, 0px));
+    opacity: var(--blur-opacity, 1);
+}
 
-.readcode .focus-edit-block{min-width:100%;align-items:flex-start;}
+/* Mantém o código em foco nítido. */
+.readcode .line.active .code-text,
+.setting .line.active .code-text {
+    filter: none;
+}
 
-.focus-edit-block .focus-line-numbers{margin:0 1rem 0 0;padding:0;font:inherit;line-height:1.65;white-space:pre;text-align:right;}
+/* Organiza o editor do trecho ativo dentro do painel. */
+.readcode .focus-edit-block {
+    min-width: 100%;
+    align-items: flex-start;
+}
 
-.focus-source{display:block;flex:1;min-width:0;width:100%;margin:0;padding:0!important;border:0!important;border-radius:0!important;resize:none;background:transparent!important;color:var(--code-active)!important;font:inherit;line-height:1.65;white-space:pre;tab-size:4;overflow:auto;box-sizing:border-box;outline-offset:-2px;}
+/* Alinha a numeração com as linhas editáveis. */
+.focus-edit-block .focus-line-numbers {
+    margin: 0 1rem 0 0;
+    padding: 0;
+    font: inherit;
+    line-height: 1.65;
+    white-space: pre;
+    text-align: right;
+}
 
-.syntax-editor{position:relative;min-width:0;min-height:0;width:100%;flex:1;background:var(--code)}
-.syntax-editor:has(.focus-source){background:transparent}
-.syntax-editor:has(.codeedit){height:100%}
-.syntax-editor .syntax-mirror{position:absolute;inset:0 auto auto 0;margin:0;box-sizing:border-box;border:0;overflow:hidden;white-space:pre;pointer-events:none;color:var(--code-active);background:transparent;user-select:none}
-.syntax-editor .syntax-input{position:relative;color:transparent!important;background:transparent!important;caret-color:var(--code-active)}
+/* Configura o campo editável do modo Focar. */
+.focus-source {
+    display: block;
+    flex: 1;
+    min-width: 0;
+    width: 100%;
+    margin: 0;
+    padding: 0!important;
+    border: 0!important;
+    border-radius: 0!important;
+    resize: none;
+    background: transparent!important;
+    color: var(--code-active)!important;
+    font: inherit;
+    line-height: 1.65;
+    white-space: pre;
+    tab-size: 4;
+    overflow: auto;
+    box-sizing: border-box;
+    outline-offset: -2px;
+}
 
-.syntax-input::selection{background:#5266ed66;color:transparent}
+/* Posiciona a camada visual sobre o editor. */
+.syntax-editor {
+    position: relative;
+    min-width: 0;
+    min-height: 0;
+    width: 100%;
+    flex: 1;
+    background: var(--code);
+}
 
-.syntax-mirror .kw{color:var(--blue)}
-.syntax-mirror .str{color:var(--green)}
-.syntax-mirror .num{color:var(--code-active)}
-.syntax-mirror .comment{color:var(--syntax-comment)}
+/* Preserva o fundo do trecho ativo. */
+.syntax-editor:has(.focus-source) {
+    background: transparent;
+}
 
-:root{--syntax-comment:#79bd9a}
+/* O editor principal ocupa toda a altura disponível. */
+.syntax-editor:has(.codeedit) {
+    height: 100%;
+}
 
-:root[data-theme=light]{--syntax-comment:#286d48}
+/* Exibe o destaque de sintaxe sem interceptar os eventos do usuário. */
+.syntax-editor .syntax-mirror {
+    position: absolute;
+    inset: 0 auto auto 0;
+    margin: 0;
+    box-sizing: border-box;
+    border: 0;
+    overflow: hidden;
+    white-space: pre;
+    pointer-events: none;
+    color: var(--code-active);
+    background: transparent;
+    user-select: none;
+}
+
+/* Mantém o textarea transparente, com cursor visível. */
+.syntax-editor .syntax-input {
+    position: relative;
+    color: transparent!important;
+    background: transparent!important;
+    caret-color: var(--code-active);
+}
+
+/* Destaca a seleção sem esconder a camada de sintaxe. */
+.syntax-input::selection {
+    background: #5266ed66;
+    color: transparent;
+}
+
+/* Define a cor das palavras reservadas. */
+.syntax-mirror .kw {
+    color: var(--blue);
+}
+
+/* Define a cor dos textos literais. */
+.syntax-mirror .str {
+    color: var(--green);
+}
+
+/* Define a cor dos números. */
+.syntax-mirror .num {
+    color: var(--code-active);
+}
+
+/* Define a cor dos comentários na camada visual. */
+.syntax-mirror .comment {
+    color: var(--syntax-comment);
+}
+
+/* Cor de comentários independente do contraste geral. */
+:root {
+    --syntax-comment: #79bd9a;
+}
+
+/* Cor de comentários adequada ao tema claro. */
+:root[data-theme=light] {
+    --syntax-comment: #286d48;
+}
